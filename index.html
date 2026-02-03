@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Campus - Professional Prototype</title>
+<style>
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0; padding: 0;
+    background: #ffffff;
+    color: #000000;
+}
+.page { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-height: 100vh; padding-top: 50px; text-align: center; }
+.hidden { display: none; }
+
+/* LOGIN PAGE */
+.login-box {
+    background: #f8f8f8; padding: 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 320px;
+}
+.login-box input {
+    width: 100%; padding: 12px; margin: 10px 0; border-radius: 6px; border: 1px solid #333; background: #fff; color: #000;
+}
+.login-buttons { display: flex; justify-content: space-between; margin-top: 15px; }
+.login-buttons button {
+    width: 48%; padding: 12px; border: 1px solid #000; border-radius: 6px; background: #fff; color: #000; cursor: pointer;
+    transition: 0.3s;
+}
+.login-buttons button:hover { background: #e0e0e0; }
+
+/* DASHBOARD - CARD STYLE */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+    width: 90%;
+    max-width: 900px;
+    margin-top: 40px;
+}
+.dashboard-card {
+    background: #f8f8f8;
+    padding: 30px;
+    border-radius: 12px;
+    border: 1px solid #ccc;
+    cursor: pointer;
+    transition: 0.3s;
+}
+.dashboard-card:hover {
+    background: #e0e0e0;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+}
+.dashboard-card h3 { margin: 0; }
+
+/* MODULE PAGE */
+#moduleContent {
+    background: #f8f8f8; padding: 30px; border-radius: 12px; width: 90%; max-width: 700px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin-top: 20px;
+    text-align: left;
+}
+.module-option { margin: 15px 0; }
+.module-option label { display: block; margin-bottom: 5px; font-weight: bold; }
+.module-option input, .module-option textarea, .module-option select { width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 6px; border: 1px solid #000; background: #fff; color: #000; }
+.module-option button { background: #fff; color: #000; border: 1px solid #000; padding: 10px 15px; border-radius: 6px; cursor: pointer; transition: 0.3s; }
+.module-option button:hover { background: #e0e0e0; }
+
+.back, .logout { border: 1px solid #000; background: #fff; color: #000; padding: 10px 20px; border-radius: 6px; cursor: pointer; margin-top: 20px; transition: 0.3s; }
+.back:hover, .logout:hover { background: #e0e0e0; }
+
+h1 { margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" class="page">
+    <h1>Smart Campus</h1>
+    <div class="login-box">
+        <input type="text" id="email" placeholder="Email / Student ID">
+        <input type="password" id="password" placeholder="Password">
+        <div class="login-buttons">
+            <button onclick="login('student')">Student Login</button>
+            <button onclick="login('authority')">Authority Login</button>
+        </div>
+    </div>
+</div>
+
+<!-- STUDENT DASHBOARD -->
+<div id="studentDashboard" class="page hidden">
+    <h1>Student Dashboard</h1>
+    <div class="dashboard-grid">
+        <div class="dashboard-card" onclick="openModule('emergency')">🚨 Emergency Response</div>
+        <div class="dashboard-card" onclick="openModule('wellbeing')">🧠 Well-Being Support</div>
+        <div class="dashboard-card" onclick="openModule('complaints')">🛠️ Complaints & Grievance</div>
+        <div class="dashboard-card" onclick="openModule('communication')">📢 Official Communication</div>
+        <div class="dashboard-card" onclick="openModule('academic')">🎓 Academic Info</div>
+        <div class="dashboard-card" onclick="openModule('placement')">💼 Placement & Guidance</div>
+    </div>
+    <button class="logout" onclick="logout()">Logout</button>
+</div>
+
+<!-- AUTHORITY DASHBOARD -->
+<div id="authorityDashboard" class="page hidden">
+    <h1>Authority Dashboard</h1>
+    <div class="dashboard-grid">
+        <div class="dashboard-card" onclick="openModule('emergency')">🚨 Emergency Notifications</div>
+        <div class="dashboard-card" onclick="openModule('wellbeing')">🧠 Well-Being Requests</div>
+        <div class="dashboard-card" onclick="openModule('complaints')">🛠️ Complaints & Grievance</div>
+        <div class="dashboard-card" onclick="openModule('communication')">📢 Official Communication</div>
+        <div class="dashboard-card" onclick="openModule('academic')">🎓 Academic Management</div>
+        <div class="dashboard-card" onclick="openModule('placement')">💼 Placement Guidance</div>
+    </div>
+    <button class="logout" onclick="logout()">Logout</button>
+</div>
+
+<!-- MODULE PAGE -->
+<div id="modulePage" class="page hidden">
+    <h1 id="moduleTitle"></h1>
+    <div id="moduleContent"></div>
+    <button class="back" onclick="backToDashboard()">⬅ Back</button>
+</div>
+
+<script>
+let currentRole = null;
+let authorityNotifications = [];
+let wellBeingRequests = [
+    {studentID: 'S123', type: 'Call Request'},
+    {studentID: 'S124', type: 'Chat Request'}
+];
+let complaintsList = [
+    {studentID:'S123', fault:'Lab Systems', description:'Projector not working', status:'Pending'},
+    {studentID:'S124', fault:'Facilities', description:'Fan not working', status:'Pending'}
+];
+let placementQueries = [
+    {studentID:'S123', company:'Google', query:'Eligibility doubts for Software Engineer', status:'Pending'},
+    {studentID:'S124', company:'TCS', query:'Training schedule clarification', status:'Pending'}
+];
+
+function login(role){
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    if(email==="" || password===""){ alert("Please enter Email & Password"); return; }
+    currentRole = role;
+    document.getElementById('loginPage').classList.add('hidden');
+    if(role==='student'){ document.getElementById('studentDashboard').classList.remove('hidden'); }
+    else { document.getElementById('authorityDashboard').classList.remove('hidden'); }
+}
+
+function logout(){
+    currentRole = null;
+    document.getElementById('loginPage').classList.remove('hidden');
+    document.getElementById('studentDashboard').classList.add('hidden');
+    document.getElementById('authorityDashboard').classList.add('hidden');
+    document.getElementById('modulePage').classList.add('hidden');
+}
+
+function openModule(moduleName){
+    document.getElementById('studentDashboard').classList.add('hidden');
+    document.getElementById('authorityDashboard').classList.add('hidden');
+    document.getElementById('modulePage').classList.remove('hidden');
+
+    let moduleTitle = "";
+    let contentHTML = "";
+
+    switch(moduleName){
+        case 'emergency':
+            moduleTitle = currentRole==='student'?"Emergency Response":"Emergency Notifications";
+            if(currentRole==='student'){
+                contentHTML = `<div class="module-option">
+                    <p>Select Emergency Type:</p>
+                    <select id="emergencyType">
+                        <option>Medical Emergency</option>
+                        <option>Fire Accident</option>
+                        <option>Lab/Equipment Issue</option>
+                        <option>Safety Threat</option>
+                        <option>Other</option>
+                    </select>
+                    <button onclick="sendEmergency()">Send Emergency Alert</button>
+                </div>`;
+            } else {
+                let notifList = authorityNotifications.length === 0 ? "<p>No emergency alerts yet.</p>" :
+                    "<ul>" + authorityNotifications.map(n=>`<li>${n}</li>`).join("") + "</ul>";
+                contentHTML = `<div class="module-option"><h3>Emergency Alerts:</h3>${notifList}</div>`;
+            }
+            break;
+
+        case 'wellbeing':
+            moduleTitle = currentRole==='student'?"Well-Being Support":"Well-Being Requests";
+            if(currentRole==='student'){
+                contentHTML = `<div class="module-option">
+                    <p>Confidential support: Call or Chat your counselor.</p>
+                    <p>Counselor Number: +91 9876543210</p>
+                    <button onclick="alert('Calling Counselor...')">Call</button>
+                    <button onclick="alert('Opening Chat...')">Chat</button>
+                </div>`;
+            } else {
+                contentHTML = `<div class="module-option">
+                    <h3>Student Requests:</h3>
+                    <ul>${wellBeingRequests.map(r=>`<li>${r.studentID} - ${r.type} <button onclick="respondWellBeing('${r.studentID}')">Respond</button></li>`).join("")}</ul>
+                </div>`;
+            }
+            break;
+
+        case 'complaints':
+            moduleTitle = "Complaints & Grievance";
+            if(currentRole==='student'){
+                contentHTML = `<div class="module-option">
+                    <label>Fault Type</label>
+                    <select><option>Classroom</option><option>Lab / Systems</option><option>Facilities</option></select>
+                    <label>Description</label>
+                    <textarea placeholder="Describe issue"></textarea>
+                    <label>Upload Image (Optional)</label>
+                    <input type="file">
+                    <button onclick="alert('Complaint Sent!')">Submit</button>
+                </div>`;
+            } else {
+                contentHTML = `<div class="module-option">
+                    <h3>Student Complaints:</h3>
+                    <ul>${complaintsList.map(c=>`<li>${c.studentID} - ${c.fault} - ${c.description} - Status: ${c.status} <button onclick="respondComplaint('${c.studentID}')">Respond</button></li>`).join("")}</ul>
+                </div>`;
+            }
+            break;
+
+        case 'communication':
+            moduleTitle = "Official Communication";
+            contentHTML = `<div class="module-option">
+                <ul>
+                    <li>Exam schedule released</li>
+                    <li>Annual day announcement</li>
+                    <li>Urgent campus alert</li>
+                </ul>
+            </div>`;
+            break;
+
+        case 'academic':
+            moduleTitle = currentRole==='student'?"Academic Info":"Academic Management";
+            contentHTML = `<div class="module-option">
+                <p><b>Full Name:</b> John Doe</p>
+                <p><b>Student ID:</b> 12345</p>
+                <p><b>Department:</b> Computer Science</p>
+                <p><b>Year / Semester:</b> 2 / 4</p>
+                <p><b>CGPA:</b> 8.7</p>
+                <p><b>Email:</b> johndoe@college.edu</p>
+                <p><b>Phone Number:</b> +91 9876543210</p>
+                <p><b>Aadhar Number:</b> 1234-5678-9012</p>
+                <p><b>Bank Account Number:</b> 987654321012</p>
+                <p><b>Emergency Contact:</b> +91 9123456780</p>
+            </div>`;
+            break;
+
+        case 'placement':
+            moduleTitle = currentRole==='student'?"Placement & Skill Guidance":"Placement Guidance";
+            if(currentRole==='student'){
+                contentHTML = `<div class="module-option">
+                    <h3>Top Companies & Roles</h3>
+                    <ul>
+                        <li><b>Google</b> - Software Engineer - Skills: Python, Data Structures, Algorithms - Preparation: LeetCode, System Design</li>
+                        <li><b>TCS</b> - IT Analyst - Skills: Java, SQL, Communication - Preparation: Mock Interviews, Aptitude Tests</li>
+                        <li><b>BHEL</b> - Engineer Trainee - Skills: Electrical, Mechanical Basics - Preparation: Technical Knowledge, Group Discussions</li>
+                    </ul>
+                    <label>Placement Grievance / Query</label>
+                    <textarea placeholder="Write your grievance or query"></textarea>
+                    <button onclick="alert('Grievance Sent!')">Submit</button>
+                </div>`;
+            } else {
+                contentHTML = `<div class="module-option">
+                    <h3>Student Placement Queries & Grievances</h3>
+                    <ul>${placementQueries.map(p=>`<li>${p.studentID} - ${p.company} - ${p.query} - Status: ${p.status} <button onclick="respondPlacement('${p.studentID}')">Respond</button></li>`).join("")}</ul>
+                </div>`;
+            }
+            break;
+
+        default: moduleTitle = "Module"; contentHTML = "<p>Content here</p>";
+    }
+
+    document.getElementById('moduleTitle').innerText = moduleTitle;
+    document.getElementById('moduleContent').innerHTML = contentHTML;
+}
+
+function sendEmergency(){
+    const type = document.getElementById('emergencyType').value;
+    const msg = `Student sent emergency: ${type} [Time: ${new Date().toLocaleString()}]`;
+    authorityNotifications.push(msg);
+    alert("Emergency alert sent to authorities!");
+}
+
+// Authority respond actions
+function respondWellBeing(id){ alert(`Responded to Well-Being request of ${id}`);}
+function respondComplaint(id){ alert(`Responded to Complaint of ${id}`);}
+function respondPlacement(id){ alert(`Responded to Placement Query of ${id}`);}
+
+function backToDashboard(){
+    document.getElementById('modulePage').classList.add('hidden');
+    if(currentRole==='student'){ document.getElementById('studentDashboard').classList.remove('hidden'); }
+    else { document.getElementById('authorityDashboard').classList.remove('hidden'); }
+}
+</script>
+
+</body>
+</html>
